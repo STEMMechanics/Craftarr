@@ -6449,6 +6449,7 @@ async function updatePropertiesPage() {
       serviceName.textContent = management.unit_name || management.service_name || "—";
     }
     setChecked("property-systemd-enabled", management.enabled_at_boot);
+    setChecked("property-panel-resume", management.resume_on_panel_start);
     const serviceState = document.getElementById("property-service-state");
     if (serviceState) {
       const runtimeState = management.running ? "Running" : "Stopped";
@@ -6808,6 +6809,8 @@ async function saveServerProperties(
     process_backend: valueOf("property-process-backend"),
 
     enabled_at_boot: checkedOf("property-systemd-enabled"),
+    resume_on_panel_start: valueOf("property-process-backend") === "subprocess"
+      && checkedOf("property-panel-resume"),
 
     min_memory: normalizedStartupMemory("property-min-memory"),
 
@@ -7085,6 +7088,8 @@ function updateProcessManagementFields() {
   const enabledToggle = document.getElementById("property-systemd-enabled");
   const isSystemd = backend?.value === "systemd";
   const systemdAvailable = backend?.dataset.systemdAvailable !== "false";
+  const panelResume = document.getElementById("property-panel-resume-row");
+  if (panelResume) panelResume.hidden = backend?.value !== "subprocess";
   if (service) service.hidden = !isSystemd;
   if (enabled) enabled.hidden = !isSystemd || !systemdAvailable;
   if (!isSystemd && enabledToggle) enabledToggle.checked = false;

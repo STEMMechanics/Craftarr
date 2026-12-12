@@ -48,7 +48,7 @@ def test_clean_database_migrates_to_application_schema(monkeypatch, tmp_path):
         }
 
     assert {"users", "servers", "access_roles", "permissions", "role_permissions", "alembic_version"} <= tables
-    assert "min_memory" in server_columns
+    assert {"min_memory", "resume_on_panel_start", "panel_should_run"} <= server_columns
 
 
 def test_pre_020_users_are_migrated_to_single_built_in_roles(monkeypatch, tmp_path):

@@ -18,6 +18,7 @@ from .config import COOKIE_SECURE, SECRET_KEY
 from .auth import is_auth_session_valid
 from .migrations import upgrade_database
 from .processes import register_server
+from .panel_resume import resume_panel_servers
 
 from .database import SessionLocal
 from .models import Server, User
@@ -364,14 +365,17 @@ def startup():
             if selected:
                 server.java_path = selected
         db.commit()
+        registered = []
         for server in servers:
             try:
                 register_server(server)
+                registered.append(server)
             except (TypeError, ValueError) as error:
                 logging.getLogger(__name__).error(
                     "Skipping invalid server configuration %s (%s): %s",
                     server.id, server.name, error,
                 )
+        resume_panel_servers(db, registered)
     finally:
         db.close()
     start_automation()
