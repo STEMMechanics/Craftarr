@@ -18,6 +18,7 @@ from pathlib import Path
 import re
 
 from .database import get_db
+from .panel_resume import set_panel_resume_policy
 from .models import Server
 
 from .properties_manager import (
@@ -283,6 +284,7 @@ def properties_data(
             "name": server.name,
             "directory": server.directory,
             "process_backend": server.process_backend,
+            "resume_on_panel_start": server.resume_on_panel_start,
             "service_name": server.service_name,
             "unit_name": status.get("unit_name"),
             "running": bool(status.get("running")),
@@ -654,6 +656,10 @@ async def save_properties_api(
 
         process_backend = str(data.pop("process_backend", server.process_backend))
         enabled_at_boot = data.pop("enabled_at_boot", None)
+        resume_on_panel_start = data.pop("resume_on_panel_start", server.resume_on_panel_start)
+        if not isinstance(resume_on_panel_start, bool):
+            error_field = "resume_on_panel_start"
+            raise ValueError("Resume after Craftarr restarts must be true or false")
         if enabled_at_boot is not None and not isinstance(enabled_at_boot, bool):
             error_field = "enabled_at_boot"
             raise ValueError("Automatic startup must be true or false")
@@ -737,6 +743,10 @@ async def save_properties_api(
         server.stop_commands = stop_commands
         server.java_path = java_path
         server.process_backend = process_backend
+        set_panel_resume_policy(
+            server, resume_on_panel_start,
+            current_status.get("running") is True and current_status.get("state") != "stopping",
+        )
 
         # Keep DB copy of port in sync.
         if "server_port" in data:

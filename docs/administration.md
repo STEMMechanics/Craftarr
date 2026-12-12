@@ -194,3 +194,17 @@ The authenticated interface adapts to desktop, tablet and mobile viewport sizes.
 
 For vulnerability reports, use the private process in the
 [security policy](../SECURITY.md), not a public issue.
+
+## Resuming panel-owned servers
+
+Under a server’s **Properties → Management**, enable **Resume after Craftarr
+restarts** to let Craftarr bring back that panel-owned Minecraft instance after
+a panel or host restart. Existing and new instances default to off. Turning it
+on for a stopped server does not start it: start it from Craftarr when ready.
+Using Craftarr’s Stop, Force stop, or console stop command clears the saved
+running state. Out-of-band shutdown commands do not change Craftarr’s saved
+intent; stop from Craftarr if you want it to stay off across panel restarts.
+
+Craftarr attempts this once at startup, not continuously after a Minecraft
+crash. A failed launch does not prevent the panel or other servers from
+starting. A systemd instance continues to use its own service boot setting.

@@ -253,6 +253,14 @@ class Server(Base):
         String(20), nullable=False, default="subprocess"
     )
 
+    resume_on_panel_start = Column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+
+    panel_should_run = Column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+
     plugins_dirty = Column(
         Boolean,
         nullable=False,

@@ -127,6 +127,17 @@
                     <small>Changing modes requires the server to be stopped.</small>
                 </label>
 
+                <label id="property-panel-resume-row" class="property-toggle full-width" hidden>
+                    <div>
+                        <strong>Resume after Craftarr restarts</strong>
+                        <small>Bring this server back if it was running. If you stopped it from Craftarr, it stays stopped.</small>
+                    </div>
+                    <span class="switch">
+                        <input id="property-panel-resume" type="checkbox">
+                        <span class="switch-slider"></span>
+                    </span>
+                </label>
+
                 <div id="property-systemd-service" class="property-field">
                     <span>Service</span>
                     <code id="property-service-name">—</code>

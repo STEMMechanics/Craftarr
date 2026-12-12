@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
 from .database import get_db
+from .panel_resume import remember_panel_intent
 from .instance_identity import get_node_id
 from .audit import record_audit_event
 from .node_gateway import _proxy_user_claim
@@ -1388,6 +1389,7 @@ def web_start_server(
         # plugin changes have now been loaded.
         server.plugins_dirty = False
         server.plugin_session_pid = pid
+        remember_panel_intent(server, True)
 
         db.commit()
 
@@ -1466,6 +1468,8 @@ def web_stop_server(
         stop_server(
             server.id
         )
+        if remember_panel_intent(server, False):
+            db.commit()
 
         return {
             "success": True
@@ -1497,6 +1501,8 @@ def web_force_stop_server(
 
     try:
         stopped = force_stop_server(server.id)
+        if remember_panel_intent(server, False):
+            db.commit()
         request.state.audit_action = "Server force-stopped" if stopped else "Server force-stop checked"
         request.state.audit_details = (
             "The server process was terminated immediately."
@@ -1568,6 +1574,7 @@ def web_restart_server(
         # Restart loaded any changed plugins.
         server.plugins_dirty = False
         server.plugin_session_pid = pid
+        remember_panel_intent(server, True)
 
         db.commit()
 
@@ -1668,6 +1675,9 @@ async def web_command(
             server.id,
             command,
         )
+        if command.lower() in {'stop', '/stop', 'minecraft:stop', '/minecraft:stop'}:
+            if remember_panel_intent(server, False):
+                db.commit()
 
         return {
             "success": True
