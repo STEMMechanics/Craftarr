@@ -2113,7 +2113,8 @@ async function updatePluginsPage(forceDuplicatePrompt = false) {
     if (!response.ok) throw new Error(data.error || "Unable to load plugins.");
 
     const currentPage = document.querySelector(".plugins-page");
-    if (!page.isConnected || currentPage?.dataset.serverId !== serverId) {
+    if (!page.isConnected || currentPage?.dataset.serverId !== serverId
+      || loadGeneration !== pluginMetadataLoadGeneration) {
       return false;
     }
 
@@ -2136,14 +2137,14 @@ async function updatePluginsPage(forceDuplicatePrompt = false) {
     rebuildPluginDuplicates();
     renderPlugins();
     showPluginDuplicatesModal(forceDuplicatePrompt);
-    await loadPluginDetails(serverId, loadGeneration);
+    await loadPluginBatch(page, serverId, loadGeneration);
     return true;
   } catch {
     const list = document.getElementById(
       "plugin-list",
     );
 
-    if (list) {
+    if (list && page.isConnected && loadGeneration === pluginMetadataLoadGeneration) {
       list.textContent = "Unable to load plugins.";
     }
     return false;
@@ -2190,6 +2191,38 @@ function rebuildPluginDuplicates() {
           .map((candidate) => candidate.filename),
       );
     }
+  }
+}
+
+async function loadPluginBatch(page, serverId, loadGeneration) {
+  const active = () => page.isConnected && loadGeneration === pluginMetadataLoadGeneration;
+  if (!active() || !pluginData.length) return;
+  try {
+    const response = await fetch(`/api/web/servers/${serverId}/plugins`, {cache: "no-store"});
+    const data = await response.json();
+    if (!active()) return;
+    if (data.node_offline === true) {
+      markServerNodeOffline(serverId);
+      return;
+    }
+    if (!response.ok || !Array.isArray(data.plugins)) throw new Error("Unable to load plugin details.");
+    pluginData = data.plugins.map((plugin) => ({
+      ...plugin, metadata_loaded: true, metadata_loading: false, metadata_error: false,
+    }));
+    const currentFilenames = new Set(pluginData.map((plugin) => plugin.filename));
+    for (const filename of selectedPluginFilenames) {
+      if (!currentFilenames.has(filename)) selectedPluginFilenames.delete(filename);
+    }
+    pluginRestartRequired = data.restart_required === true;
+    pluginIdleRestartQueued = data.restart_when_empty_scheduled === true;
+    pluginServerRunning = data.running === true;
+    showPluginRestartAlert();
+    rebuildPluginDuplicates();
+    renderPlugins();
+    showPluginDuplicatesModal();
+  } catch {
+    // Fallback for an unavailable batch or older managed node.
+    if (active()) await loadPluginDetails(serverId, loadGeneration);
   }
 }
 

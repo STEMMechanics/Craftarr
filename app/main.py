@@ -90,7 +90,7 @@ from .web_nodes import router as nodes_router
 from .automation import start_automation, stop_automation
 from .backup_jobs import fail_abandoned_backup_jobs
 
-from fastapi.staticfiles import StaticFiles
+from .static_assets import VersionedStaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from .system_operation import current_operation
@@ -276,9 +276,11 @@ app.add_middleware(
     https_only=COOKIE_SECURE,
 )
 
+# Only public, versioned frontend assets are cacheable; authenticated
+# HTML and API responses are deliberately not added to this cache.
 app.mount(
     "/static",
-    StaticFiles(directory="app/static"),
+    VersionedStaticFiles(directory="app/static"),
     name="static",
 )
 
