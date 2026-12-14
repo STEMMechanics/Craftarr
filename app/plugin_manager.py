@@ -1,3 +1,4 @@
+from functools import lru_cache
 from email.header import decode_header, make_header
 from email.message import Message
 from email.utils import collapse_rfc2231_value
@@ -45,6 +46,29 @@ def read_plugin_yml(jar_path: Path, metadata_source: str = "auto") -> dict:
     if metadata_source not in {"auto", "plugin.yml", "paper-plugin.yml"}:
         return {}
 
+    try:
+        identity = jar_path.stat()
+    except OSError:
+        return {}
+
+    # Keep only immutable descriptor values, not configuration or live status.
+    # Path plus file identity prevents cross-server reuse and catches external
+    # edits, atomic replacement, uploads and rollback without a stale TTL.
+    return dict(_cached_plugin_descriptor(
+        jar_path.absolute(), metadata_source,
+        (identity.st_dev, identity.st_ino, identity.st_size,
+         identity.st_mtime_ns, identity.st_ctime_ns),
+    ))
+
+
+@lru_cache(maxsize=1024)
+def _cached_plugin_descriptor(
+    jar_path: Path, metadata_source: str, _file_identity: tuple[int, ...],
+) -> tuple[tuple[str, str], ...]:
+    return tuple(_read_plugin_descriptor(jar_path, metadata_source).items())
+
+
+def _read_plugin_descriptor(jar_path: Path, metadata_source: str) -> dict:
     try:
         with zipfile.ZipFile(jar_path) as jar:
             names = set(jar.namelist())
